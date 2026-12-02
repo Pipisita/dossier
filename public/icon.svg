@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0a0a0a" />
+  <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="#CFCFD3" stroke-opacity="0.18" stroke-width="3" />
+
+  
+  <text x="232" y="340" text-anchor="middle" fill="#FFFFFF" font-family="system-ui, -apple-system, sans-serif" font-size="240" font-weight="700" letter-spacing="-10">d<tspan fill="#CFCFD3" font-family="Georgia, serif" font-style="italic" font-weight="400">.</tspan></text>
+
+  
+  <path d="M 368 110 Q 368 162 420 162 Q 368 162 368 214 Q 368 162 316 162 Q 368 162 368 110 Z" fill="#FFFFFF" />
+</svg>

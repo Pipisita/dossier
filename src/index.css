@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-canvas: #000000;
+    --bg-shell: #0a0a0a;
+    --folder-surface: #CFCFD3;
+    --paper-surface: #FFFFFF;
+    --paper-muted: #e4e4e7;
+    --ink-primary: #000000;
+    --ink-secondary: #6e6c6d;
+    --text-shell: #FFFFFF;
+    --text-shell-muted: #8C8889;
+    --accent-primary: #000000;
+    --border-shell: #222122;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-shell);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-editorial {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.font-pixel {
+  font-family: 'Silkscreen', 'Pixelify Sans', 'VT323', monospace;
+  letter-spacing: -0.02em;
+}
+
+.font-mono-tech {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.paper-texture {
+  background-image: radial-gradient(rgba(20, 20, 20, 0.05) 1px, transparent 0);
+  background-size: 14px 14px;
+}
+
+.y2k-lace-border {
+  background-image: radial-gradient(circle at 6px 0, transparent 4px, currentColor 4.5px, currentColor 6px, transparent 6.5px);
+  background-size: 12px 8px;
+  height: 8px;
+  opacity: 0.22;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
