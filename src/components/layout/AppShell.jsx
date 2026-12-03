@@ -1,16 +1,17 @@
 import { useTheme } from '../../context/ThemeContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 export function AppShell({
   badgeText,
-  streakCount = 12,
-  onOpenSettings,
+  streakCount = 0,
   children,
   bottomNav,
 }) {
-  const { themeId, toggleQuickTheme } = useTheme();
+  const { isLightMode, toggleQuickTheme } = useTheme();
+  const { lang, t } = useLanguage();
 
   const todayFormatted = new Date()
-    .toLocaleDateString('en-US', {
+    .toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -20,7 +21,6 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-shell)] transition-colors duration-300 flex justify-center">
       <main className="w-full max-w-[430px] min-h-screen bg-[var(--bg-shell)] sm:rounded-[44px] sm:my-4 sm:min-h-[840px] sm:border sm:border-[var(--border-shell)] sm:shadow-[0_24px_70px_rgba(0,0,0,0.45)] px-4 pt-6 pb-32 relative overflow-hidden">
-        {/* TOP HEADER */}
         <header className="mb-5">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2.5">
@@ -32,26 +32,19 @@ export function AppShell({
                   {todayFormatted}
                 </p>
                 <p className="text-xs font-semibold tabular-nums text-[var(--text-shell)] lowercase">
-                  {streakCount}d streak ✦
+                  {streakCount}{t('streakLabel')} ✦
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-1.5">
               <button
+                type="button"
                 onClick={toggleQuickTheme}
                 title="cambiar modo claro / oscuro"
-                className="w-8 h-8 rounded-full border border-[var(--border-shell)] bg-[var(--paper-surface)]/10 flex items-center justify-center text-xs hover:scale-105 transition-transform cursor-pointer"
+                className="w-8 h-8 rounded-full border border-[var(--border-shell)] bg-[var(--paper-surface)]/10 text-[var(--text-shell)] flex items-center justify-center text-xs hover:scale-105 transition-transform cursor-pointer"
               >
-                {themeId === 'monoLight' || themeId === 'petalEspresso' ? '☾' : '☀'}
-              </button>
-
-              <button
-                onClick={onOpenSettings}
-                title="configuración"
-                className="w-8 h-8 rounded-full border border-[var(--border-shell)] bg-[var(--paper-surface)]/10 flex items-center justify-center text-xs hover:scale-105 transition-transform cursor-pointer"
-              >
-                ⚙
+                {isLightMode ? '☾' : '☀'}
               </button>
 
               <span className="bg-[var(--folder-surface)] text-[var(--ink-primary)] text-xs font-semibold tabular-nums px-3 py-1.5 rounded-full lowercase shadow-sm">

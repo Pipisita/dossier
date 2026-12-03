@@ -1,49 +1,14 @@
 import { useState, useMemo } from 'react';
 import { formatDateKey } from '../../hooks/useHabits';
-
-const DAY_LABELS = ['m', 't', 'w', 't', 'f', 's', 's'];
-
-function getWeekDays(referenceDate) {
-  const date = new Date(referenceDate);
-  const day = date.getDay();
-  const diffToMonday = day === 0 ? -6 : 1 - day;
-  const monday = new Date(date);
-  monday.setDate(date.getDate() + diffToMonday);
-
-  return Array.from({ length: 7 }, (_, idx) => {
-    const d = new Date(monday);
-    d.setDate(monday.getDate() + idx);
-    return {
-      key: formatDateKey(d),
-      label: DAY_LABELS[idx],
-      dayNumber: d.getDate(),
-      monthName: d.toLocaleDateString('en-US', { month: 'short' }).toLowerCase(),
-    };
-  });
-}
-
-function getMonthCalendarCells(year, month) {
-  const firstDay = new Date(year, month, 1);
-  const startOffset = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  const cells = [];
-  for (let i = 0; i < startOffset; i++) {
-    cells.push(null);
-  }
-  for (let d = 1; d <= daysInMonth; d++) {
-    const dateObj = new Date(year, month, d);
-    cells.push({
-      key: formatDateKey(dateObj),
-      dayNumber: d,
-    });
-  }
-  return cells;
-}
+import { useLanguage } from '../../context/LanguageContext';
 
 export function WeekStrip({ selectedDate, todayKey, logsByDate = {}, onSelectDate }) {
+  const { lang, t } = useLanguage();
   const [weekOffset, setWeekOffset] = useState(0);
   const [isMonthOpen, setIsMonthOpen] = useState(false);
+
+  const dayLabels = lang === 'es' ? ['l', 'm', 'x', 'j', 'v', 's', 'd'] : ['m', 't', 'w', 't', 'f', 's', 's'];
+  const locale = lang === 'es' ? 'es-ES' : 'en-US';
 
   const initialDate = useMemo(() => {
     const [y, m] = selectedDate.split('-').map(Number);
@@ -55,21 +20,44 @@ export function WeekStrip({ selectedDate, todayKey, logsByDate = {}, onSelectDat
   const weekDays = useMemo(() => {
     const base = new Date();
     base.setDate(base.getDate() + weekOffset * 7);
-    return getWeekDays(base);
-  }, [weekOffset]);
+    const day = base.getDay();
+    const diffToMonday = day === 0 ? -6 : 1 - day;
+    const monday = new Date(base);
+    monday.setDate(base.getDate() + diffToMonday);
+
+    return Array.from({ length: 7 }, (_, idx) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + idx);
+      return {
+        key: formatDateKey(d),
+        label: dayLabels[idx],
+        dayNumber: d.getDate(),
+        monthName: d.toLocaleDateString(locale, { month: 'short' }).toLowerCase(),
+      };
+    });
+  }, [weekOffset, lang]);
 
   const activeMonthLabel = isMonthOpen
     ? new Date(viewMonth.year, viewMonth.month, 1)
-        .toLocaleDateString('en-US', { month: 'long' })
+        .toLocaleDateString(locale, { month: 'long' })
         .toLowerCase()
     : weekDays[3]?.monthName || '';
 
   const activeYearLabel = isMonthOpen ? viewMonth.year : '2026';
 
-  const monthCells = useMemo(
-    () => getMonthCalendarCells(viewMonth.year, viewMonth.month),
-    [viewMonth]
-  );
+  const monthCells = useMemo(() => {
+    const firstDay = new Date(viewMonth.year, viewMonth.month, 1);
+    const startOffset = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
+    const daysInMonth = new Date(viewMonth.year, viewMonth.month + 1, 0).getDate();
+
+    const cells = [];
+    for (let i = 0; i < startOffset; i++) cells.push(null);
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateObj = new Date(viewMonth.year, viewMonth.month, d);
+      cells.push({ key: formatDateKey(dateObj), dayNumber: d });
+    }
+    return cells;
+  }, [viewMonth]);
 
   const changeMonth = (delta) => {
     setViewMonth((prev) => {
@@ -84,7 +72,7 @@ export function WeekStrip({ selectedDate, todayKey, logsByDate = {}, onSelectDat
         <div className="flex items-center gap-2">
           <span className="font-semibold text-sm text-[var(--text-shell)] lowercase">
             {activeMonthLabel}{' '}
-            <span className="font-pixel text-xs text-[var(--text-shell-muted)]">
+            <span className="text-xs font-normal text-[var(--text-shell-muted)] tabular-nums">
               {activeYearLabel}
             </span>
           </span>
@@ -92,13 +80,13 @@ export function WeekStrip({ selectedDate, todayKey, logsByDate = {}, onSelectDat
           <button
             type="button"
             onClick={() => setIsMonthOpen((prev) => !prev)}
-            className={`font-pixel text-[10px] px-2.5 py-0.5 rounded-full border transition-all lowercase cursor-pointer ${
+            className={`text-[10px] px-2.5 py-0.5 rounded-full border transition-all lowercase cursor-pointer ${
               isMonthOpen
-                ? 'bg-[var(--paper-surface)] text-[var(--ink-primary)] border-[var(--paper-surface)]'
+                ? 'bg-[var(--paper-surface)] text-[var(--ink-primary)] border-[var(--paper-surface)] font-semibold'
                 : 'border-[var(--border-shell)] text-[var(--text-shell-muted)] hover:text-[var(--text-shell)]'
             }`}
           >
-            {isMonthOpen ? 'semana' : 'cal'}
+            {isMonthOpen ? t('weekBtn') : t('calBtn')}
           </button>
         </div>
 
@@ -117,9 +105,9 @@ export function WeekStrip({ selectedDate, todayKey, logsByDate = {}, onSelectDat
                 const [y, m] = todayKey.split('-').map(Number);
                 setViewMonth({ year: y, month: m - 1 });
               }}
-              className="px-2.5 h-6 rounded-full bg-[var(--folder-surface)] text-[var(--ink-primary)] font-pixel text-[10px] lowercase cursor-pointer"
+              className="px-2.5 h-6 rounded-full bg-[var(--folder-surface)] text-[var(--ink-primary)] text-[10px] font-semibold lowercase cursor-pointer"
             >
-              today
+              {t('todayBtn')}
             </button>
           )}
           <button
@@ -134,11 +122,8 @@ export function WeekStrip({ selectedDate, todayKey, logsByDate = {}, onSelectDat
       {isMonthOpen ? (
         <div className="pt-1">
           <div className="grid grid-cols-7 gap-1 text-center mb-1.5">
-            {DAY_LABELS.map((lbl, i) => (
-              <span
-                key={i}
-                className="text-[10px] font-medium text-[var(--text-shell-muted)] lowercase"
-              >
+            {dayLabels.map((lbl, i) => (
+              <span key={i} className="text-[10px] font-medium text-[var(--text-shell-muted)] lowercase">
                 {lbl}
               </span>
             ))}
@@ -147,7 +132,6 @@ export function WeekStrip({ selectedDate, todayKey, logsByDate = {}, onSelectDat
           <div className="grid grid-cols-7 gap-1">
             {monthCells.map((cell, idx) => {
               if (!cell) return <div key={`empty-${idx}`} className="h-9" />;
-
               const isSelected = cell.key === selectedDate;
               const isToday = cell.key === todayKey;
               const dayLogs = logsByDate[cell.key] || {};
@@ -160,7 +144,7 @@ export function WeekStrip({ selectedDate, todayKey, logsByDate = {}, onSelectDat
                     onSelectDate(cell.key);
                     setIsMonthOpen(false);
                   }}
-                  className={`h-9 rounded-2xl flex flex-col items-center justify-center text-xs transition-all cursor-pointer ${
+                  className={`h-9 rounded-2xl flex flex-col items-center justify-center text-xs tabular-nums transition-all cursor-pointer ${
                     isSelected
                       ? 'bg-[var(--paper-surface)] text-[var(--ink-primary)] font-bold shadow-xs'
                       : isToday
@@ -199,11 +183,9 @@ export function WeekStrip({ selectedDate, todayKey, logsByDate = {}, onSelectDat
                     : 'bg-[var(--paper-surface)]/5 text-[var(--text-shell-muted)] hover:bg-[var(--paper-surface)]/10'
                 }`}
               >
-                <span className="text-[10px] lowercase font-medium mb-1.5">
-                  {day.label}
-                </span>
+                <span className="text-[10px] lowercase font-medium mb-1.5">{day.label}</span>
                 <span
-                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold ${
+                  className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold tabular-nums ${
                     isSelected
                       ? 'bg-[var(--ink-primary)] text-[var(--paper-surface)]'
                       : isToday

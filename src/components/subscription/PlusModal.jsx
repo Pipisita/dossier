@@ -1,104 +1,114 @@
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 export function PlusModal({ isOpen, onClose }) {
-  const { isPlus, trialDaysLeft, startFreeTrial, cancelSubscription } = useAuth();
+  const auth = useAuth();
+  const { isPlus, trialDaysLeft } = auth;
+  const { lang } = useLanguage();
 
   if (!isOpen) return null;
 
+  const benefits =
+    lang === 'es'
+      ? [
+          'sin banners ni anuncios en toda la app',
+          'fotos ilimitadas en diario de comidas y vision board',
+          'paletas exclusivas + creador de paleta personalizada',
+          'colores personalizados para los íconos de tus hábitos',
+        ]
+      : [
+          'no ads or banners anywhere in the app',
+          'unlimited photos in food diary & vision board',
+          'exclusive palettes + custom theme builder',
+          'custom colors for your habit icons',
+        ];
+
   const handleActivate = () => {
-    startFreeTrial();
-    onClose();
+    if (auth.startPlusTrial) auth.startPlusTrial();
+    else if (auth.activatePlus) auth.activatePlus();
+    else if (auth.upgradeToPlus) auth.upgradeToPlus();
+    onClose?.();
   };
 
   const handleCancel = () => {
-    cancelSubscription();
-    onClose();
+    if (auth.cancelPlus) auth.cancelPlus();
+    else if (auth.downgradeToFree) auth.downgradeToFree();
+    onClose?.();
   };
 
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[398px] bg-[var(--folder-surface)] paper-texture text-[var(--ink-primary)] rounded-[32px] p-5 shadow-2xl space-y-4 animate-in fade-in duration-200"
+        className="w-full max-w-[398px] bg-[var(--folder-surface)] paper-texture text-[var(--ink-primary)] rounded-[32px] p-5 shadow-2xl space-y-4"
       >
-        {/* Cabecera */}
-        <div className="flex items-start justify-between">
+        <div className="flex items-start justify-between gap-2">
           <div>
-            <span className="text-[11px] bg-[var(--paper-surface)] px-3 py-1 rounded-full font-medium lowercase">
-              {isPlus ? `activo · ${trialDaysLeft}d restantes` : '7 días gratis ✦'}
+            <span className="text-[11px] font-semibold text-[var(--ink-secondary)] lowercase">
+              {lang === 'es' ? 'membresía' : 'membership'}
             </span>
-            <h3 className="text-2xl font-bold lowercase mt-2.5 tracking-tight">
-              dossier<span className="font-editorial italic font-normal">+</span>
+            <h3 className="text-2xl font-bold tracking-tight lowercase">
+              dossier<span className="font-editorial italic font-normal">+</span> ✦
             </h3>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-[var(--paper-surface)] flex items-center justify-center text-sm cursor-pointer hover:opacity-80"
+            className="w-8 h-8 rounded-full bg-[var(--paper-surface)] flex items-center justify-center text-sm cursor-pointer"
           >
             ×
           </button>
         </div>
 
-        {/* Lista de beneficios */}
-        <div className="bg-[var(--paper-surface)] rounded-[24px] p-4 space-y-2.5 text-xs lowercase">
-          <div className="flex items-center gap-2.5">
-            <span className="w-5 h-5 rounded-full bg-[var(--ink-primary)] text-[var(--paper-surface)] flex items-center justify-center text-[10px] shrink-0">
-              ✓
+        <div className="bg-[var(--paper-surface)] rounded-[24px] p-4 space-y-3 shadow-xs">
+          <div className="flex items-baseline justify-between border-b border-black/8 pb-2.5">
+            <span className="text-xs font-bold lowercase">
+              {lang === 'es' ? '7 días gratis' : '7 days free'}
             </span>
-            <span>cero anuncios en toda la aplicación</span>
+            <span className="text-[11px] text-[var(--ink-secondary)] tabular-nums lowercase">
+              {lang === 'es' ? 'luego $2.99 / mes' : 'then $2.99 / mo'}
+            </span>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <span className="w-5 h-5 rounded-full bg-[var(--ink-primary)] text-[var(--paper-surface)] flex items-center justify-center text-[10px] shrink-0">
-              ✓
-            </span>
-            <span>todas las paletas de color y modos desbloqueados</span>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <span className="w-5 h-5 rounded-full bg-[var(--ink-primary)] text-[var(--paper-surface)] flex items-center justify-center text-[10px] shrink-0">
-              ✓
-            </span>
-            <span>álbum ilimitado de comidas y vision board</span>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <span className="w-5 h-5 rounded-full bg-[var(--ink-primary)] text-[var(--paper-surface)] flex items-center justify-center text-[10px] shrink-0">
-              ✓
-            </span>
-            <span>sincronización multi-dispositivo prioritaria</span>
-          </div>
+          <ul className="space-y-2">
+            {benefits.map((item, idx) => (
+              <li key={idx} className="flex items-center gap-2 text-xs lowercase">
+                <span className="w-4 h-4 rounded-full bg-[var(--ink-primary)] text-[var(--paper-surface)] flex items-center justify-center text-[9px] shrink-0">
+                  ✓
+                </span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        {/* Acción principal según estado */}
-        {!isPlus ? (
+        {isPlus ? (
           <div className="space-y-2">
-            <button
-              onClick={handleActivate}
-              className="w-full bg-[var(--ink-primary)] text-[var(--paper-surface)] text-xs font-semibold py-3.5 rounded-full lowercase hover:opacity-90 transition-opacity cursor-pointer"
-            >
-              activar prueba gratuita de 7 días
-            </button>
-            <p className="text-center text-[11px] text-[var(--ink-secondary)] lowercase">
-              $0.00 hoy · luego $3.99/mes · cancelás gratis cuando quieras
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            <div className="bg-[var(--paper-surface)]/70 rounded-2xl p-3 text-center text-xs lowercase">
-              tu prueba gratuita de <strong>dossier+</strong> está activa ({trialDaysLeft} días restantes).
+            <div className="bg-[var(--paper-surface)] rounded-2xl py-2.5 px-4 text-center text-xs font-semibold lowercase">
+              {lang === 'es'
+                ? `dossier+ activo · quedan ${trialDaysLeft} días de prueba`
+                : `dossier+ active · ${trialDaysLeft} trial days left`}
             </div>
             <button
+              type="button"
               onClick={handleCancel}
-              className="w-full border border-[var(--ink-primary)]/30 text-[var(--ink-primary)] text-xs font-medium py-3 rounded-full lowercase hover:bg-black/5 cursor-pointer"
+              className="w-full text-[11px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] py-1.5 lowercase cursor-pointer"
             >
-              cancelar suscripción y volver a free
+              {lang === 'es' ? 'volver al plan gratuito' : 'switch back to free plan'}
             </button>
           </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handleActivate}
+            className="w-full bg-[var(--ink-primary)] text-[var(--paper-surface)] text-xs font-semibold py-3 rounded-full lowercase cursor-pointer hover:opacity-90 transition-opacity"
+          >
+            {lang === 'es' ? 'activar 7 días de prueba gratis ✦' : 'start 7-day free trial ✦'}
+          </button>
         )}
       </div>
     </div>

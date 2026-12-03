@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { AuthScreen } from './components/auth/AuthScreen';
 import { OnboardingFlow } from './components/onboarding/OnboardingFlow';
 import { AppShell } from './components/layout/AppShell';
@@ -8,17 +9,15 @@ import { BottomNav } from './components/layout/BottomNav';
 import { WeekStrip } from './components/today/WeekStrip';
 import { CategoryFilter } from './components/today/CategoryFilter';
 import { HabitList } from './components/today/HabitList';
-import { MoodDump } from './components/today/MoodDump';
+import { QuickTasks } from './components/today/QuickTasks';
 import { WorkoutLog } from './components/fitness/WorkoutLog';
-import { CalorieTracker } from './components/fitness/CalorieTracker';
-import { MealPhotoGrid } from './components/fitness/MealPhotoGrid';
-import { BodyMetrics } from './components/fitness/BodyMetrics';
+import { DailySummary } from './components/fitness/DailySummary';
 import { FocusTimer } from './components/mind/FocusTimer';
 import { VisionBoard } from './components/mind/VisionBoard';
+import { ConsistencyHeatmap } from './components/mind/ConsistencyHeatmap';
 import { ProfileCard } from './components/settings/ProfileCard';
-import { ThemeSelector } from './components/settings/ThemeSelector';
-import { WeeklyDossier } from './components/settings/WeeklyDossier';
-import { SettingsModal } from './components/settings/SettingsModal';
+import { SettingsAccordion } from './components/settings/SettingsAccordion';
+import { QuickActionModal } from './components/ui/QuickActionModal';
 import { PlusModal } from './components/subscription/PlusModal';
 import { AdBanner } from './components/subscription/AdBanner';
 import { useHabits } from './hooks/useHabits';
@@ -28,10 +27,12 @@ import { useNotifications } from './hooks/useNotifications';
 
 function DossierWorkspace({ onReloadWorkspace }) {
   const { userId, isPlus } = useAuth();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('today');
   const [fitnessSubTab, setFitnessSubTab] = useState('gym');
   const [isPlusModalOpen, setIsPlusModalOpen] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
+  const [quickTasksVersion, setQuickTasksVersion] = useState(0);
 
   const habitsState = useHabits(userId);
   const fitnessState = useFitness(userId);
@@ -43,14 +44,11 @@ function DossierWorkspace({ onReloadWorkspace }) {
     todayKey: habitsState.todayKey,
   });
 
-  const gymDone = fitnessState.currentRoutine.exercises.filter((e) => e.done).length;
-  const gymTotal = fitnessState.currentRoutine.exercises.length;
-
   const badgeByTab = {
-    today: `${habitsState.dailyProgress}% done`,
-    fitness: `${nutritionState.currentMeals.length} meals`,
-    mind: 'focus & vision',
-    themes: 'profile & vibe',
+    today: `${habitsState.dailyProgress}% ${t('doneBadge')}`,
+    fitness: `${nutritionState.currentMeals.length} ${t('mealsBadge')}`,
+    mind: t('mindBadge'),
+    themes: t('configBadge'),
   };
 
   return (
@@ -58,8 +56,13 @@ function DossierWorkspace({ onReloadWorkspace }) {
       <AppShell
         badgeText={badgeByTab[activeTab]}
         streakCount={habitsState.streakCount}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-        bottomNav={<BottomNav activeTab={activeTab} onChangeTab={setActiveTab} />}
+        bottomNav={
+          <BottomNav
+            activeTab={activeTab}
+            onChangeTab={setActiveTab}
+            onOpenQuickAction={() => setIsQuickActionOpen(true)}
+          />
+        }
       >
         {/* PESTAÑA 1: TODAY */}
         {activeTab === 'today' && (
@@ -95,10 +98,10 @@ function DossierWorkspace({ onReloadWorkspace }) {
 
             <AdBanner onOpenPlus={() => setIsPlusModalOpen(true)} />
 
-            <MoodDump
-              entry={habitsState.currentEntry}
-              onChangeMood={habitsState.updateMood}
-              onChangeNote={habitsState.updateNote}
+            <QuickTasks
+              key={`${habitsState.selectedDate}-${quickTasksVersion}`}
+              userId={userId}
+              selectedDate={habitsState.selectedDate}
             />
           </>
         )}
@@ -106,11 +109,10 @@ function DossierWorkspace({ onReloadWorkspace }) {
         {/* PESTAÑA 2: BODY */}
         {activeTab === 'fitness' && (
           <>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
               {[
-                { id: 'gym', label: '01 // rutina' },
-                { id: 'nutrition', label: '02 // food' },
-                { id: 'body', label: '03 // peso & imc' },
+                { id: 'gym', label: t('subRoutine') },
+                { id: 'summary', label: t('subSummary') },
               ].map((sub) => (
                 <button
                   key={sub.id}
@@ -136,37 +138,28 @@ function DossierWorkspace({ onReloadWorkspace }) {
                 onAddExercise={fitnessState.addExercise}
                 onEditExercise={fitnessState.editExercise}
                 onDeleteExercise={fitnessState.deleteExercise}
+                workoutHistory={fitnessState.workoutHistory}
+                onFinishWorkout={fitnessState.finishWorkout}
+                onDeleteWorkoutHistory={fitnessState.deleteWorkoutHistory}
               />
             )}
 
-            {fitnessSubTab === 'nutrition' && (
-              <>
-                <CalorieTracker
-                  kcalGoal={nutritionState.kcalGoal}
-                  onChangeGoal={nutritionState.setKcalGoal}
-                  consumedKcal={nutritionState.consumedKcal}
-                  remainingKcal={nutritionState.remainingKcal}
-                  kcalPercentage={nutritionState.kcalPercentage}
-                  meals={nutritionState.currentMeals}
-                  onAddMeal={nutritionState.addMeal}
-                  onDeleteMeal={nutritionState.deleteMeal}
-                />
-
-               <MealPhotoGrid
-                  selectedDate={nutritionState.selectedDate}
-                  onSelectDate={nutritionState.setSelectedDate}
-                  photos={nutritionState.currentPhotos}
-                  allPhotos={nutritionState.allPhotos}
-                  onAddPhoto={nutritionState.addMealPhoto}
-                  onDeletePhoto={nutritionState.deleteMealPhoto}
-                  isPlus={isPlus}
-                  onOpenPlus={() => setIsPlusModalOpen(true)}
-                />
-              </>
-            )}
-
-            {fitnessSubTab === 'body' && (
-              <BodyMetrics
+            {fitnessSubTab === 'summary' && (
+              <DailySummary
+                kcalGoal={nutritionState.kcalGoal}
+                onChangeGoal={nutritionState.setKcalGoal}
+                consumedKcal={nutritionState.consumedKcal}
+                remainingKcal={nutritionState.remainingKcal}
+                kcalPercentage={nutritionState.kcalPercentage}
+                meals={nutritionState.currentMeals}
+                onAddMeal={nutritionState.addMeal}
+                onDeleteMeal={nutritionState.deleteMeal}
+                selectedDate={nutritionState.selectedDate}
+                onSelectDate={nutritionState.setSelectedDate}
+                photos={nutritionState.currentPhotos}
+                allPhotos={nutritionState.allPhotos}
+                onAddPhoto={nutritionState.addMealPhoto}
+                onDeletePhoto={nutritionState.deleteMealPhoto}
                 todayKey={fitnessState.todayKey}
                 heightCm={fitnessState.heightCm}
                 onChangeHeight={fitnessState.setHeightCm}
@@ -174,6 +167,8 @@ function DossierWorkspace({ onReloadWorkspace }) {
                 onAddWeight={fitnessState.addWeightLog}
                 onDeleteWeight={fitnessState.deleteWeightLog}
                 summary={fitnessState.metricsSummary}
+                isPlus={isPlus}
+                onOpenPlus={() => setIsPlusModalOpen(true)}
               />
             )}
           </>
@@ -188,36 +183,38 @@ function DossierWorkspace({ onReloadWorkspace }) {
               isPlus={isPlus}
               onOpenPlus={() => setIsPlusModalOpen(true)}
             />
+            <ConsistencyHeatmap
+              habits={habitsState.habits}
+              logsByDate={habitsState.logsByDate}
+            />
           </>
         )}
 
-        {/* PESTAÑA 4: PROFILE & VIBE */}
+        {/* PESTAÑA 4: PERFIL Y CONFIGURACIÓN DESPLEGABLE */}
         {activeTab === 'themes' && (
           <>
             <ProfileCard
               onOpenPlus={() => setIsPlusModalOpen(true)}
               onPreferencesUpdated={onReloadWorkspace}
             />
-            <ThemeSelector onOpenPlus={() => setIsPlusModalOpen(true)} />
-            <WeeklyDossier
-              habitProgress={habitsState.dailyProgress}
-              gymDone={gymDone}
-              gymTotal={gymTotal}
-              consumedKcal={nutritionState.consumedKcal}
-              kcalGoal={nutritionState.kcalGoal}
-              currentWeight={fitnessState.metricsSummary.currentWeight}
-              bmi={fitnessState.metricsSummary.bmi}
-              mood={habitsState.currentEntry.mood}
+            <SettingsAccordion
+              userId={userId}
+              onOpenPlus={() => setIsPlusModalOpen(true)}
+              onReloadWorkspace={onReloadWorkspace}
             />
           </>
         )}
       </AppShell>
 
-      <SettingsModal
-        isOpen={isSettingsOpen}
+      <QuickActionModal
+        isOpen={isQuickActionOpen}
+        onClose={() => setIsQuickActionOpen(false)}
         userId={userId}
-        onClose={() => setIsSettingsOpen(false)}
-        onOpenPlus={() => setIsPlusModalOpen(true)}
+        todayKey={habitsState.todayKey}
+        onAddMeal={nutritionState.addMeal}
+        onAddWeight={fitnessState.addWeightLog}
+        onGoToFocus={() => setActiveTab('mind')}
+        onQuickTaskAdded={() => setQuickTasksVersion((v) => v + 1)}
       />
 
       <PlusModal
@@ -254,10 +251,12 @@ function AppRouter() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <AppRouter />
-      </AuthProvider>
-    </ThemeProvider>
+    <LanguageProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <AppRouter />
+        </AuthProvider>
+      </ThemeProvider>
+    </LanguageProvider>
   );
 }

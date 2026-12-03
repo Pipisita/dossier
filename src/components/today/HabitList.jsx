@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { FolderCard } from '../ui/FolderCard';
+import { useLanguage } from '../../context/LanguageContext';
 
 const ICON_CHOICES = ['♡', '✦', '▲', '☾', '◈', '✧', '✿', '⌘', '☁', '⋆', '⌖', '❖'];
 
@@ -12,16 +13,6 @@ const ICON_COLORS = [
   { id: 'sky', value: '#bae6fd', label: 'sky' },
   { id: 'butter', value: '#fde68a', label: 'cream' },
   { id: 'peach', value: '#fed7aa', label: 'peach' },
-];
-
-const WEEK_DAY_OPTIONS = [
-  { val: 1, label: 'l' },
-  { val: 2, label: 'm' },
-  { val: 3, label: 'x' },
-  { val: 4, label: 'j' },
-  { val: 5, label: 'v' },
-  { val: 6, label: 's' },
-  { val: 0, label: 'd' },
 ];
 
 function timeToMinutes(timeStr) {
@@ -54,6 +45,7 @@ export function HabitList({
   onUpdateHabitTime,
   onDeleteHabit,
 }) {
+  const { lang, t } = useLanguage();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingHabitId, setEditingHabitId] = useState(null);
 
@@ -74,6 +66,27 @@ export function HabitList({
   const [editingTimeId, setEditingTimeId] = useState(null);
   const [now, setNow] = useState(() => new Date());
 
+  const weekDayOptions =
+    lang === 'es'
+      ? [
+          { val: 1, label: 'l' },
+          { val: 2, label: 'm' },
+          { val: 3, label: 'x' },
+          { val: 4, label: 'j' },
+          { val: 5, label: 'v' },
+          { val: 6, label: 's' },
+          { val: 0, label: 'd' },
+        ]
+      : [
+          { val: 1, label: 'm' },
+          { val: 2, label: 't' },
+          { val: 3, label: 'w' },
+          { val: 4, label: 't' },
+          { val: 5, label: 'f' },
+          { val: 6, label: 's' },
+          { val: 0, label: 's' },
+        ];
+
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(timer);
@@ -88,11 +101,8 @@ export function HabitList({
 
     habits.forEach((h) => {
       const mins = timeToMinutes(h.time);
-      if (mins !== null) {
-        withTime.push({ ...h, _mins: mins });
-      } else {
-        withoutTime.push(h);
-      }
+      if (mins !== null) withTime.push({ ...h, _mins: mins });
+      else withoutTime.push(h);
     });
 
     withTime.sort((a, b) => a._mins - b._mins);
@@ -165,7 +175,6 @@ export function HabitList({
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!title.trim()) return;
-
     const payload = {
       time,
       title,
@@ -181,12 +190,8 @@ export function HabitList({
       unit,
       isEssential,
     };
-
-    if (editingHabitId) {
-      onEditHabit?.(editingHabitId, payload);
-    } else {
-      onAddHabit?.(payload);
-    }
+    if (editingHabitId) onEditHabit?.(editingHabitId, payload);
+    else onAddHabit?.(payload);
     resetForm();
   };
 
@@ -224,14 +229,10 @@ export function HabitList({
             : 'bg-[var(--paper-surface)] shadow-[0_4px_14px_rgba(0,0,0,0.04)] hover:scale-[1.01]'
         }`}
       >
-        {/* Burbuja de ícono minimalista */}
         <div
           style={
             customBg
-              ? {
-                  backgroundColor: customBg,
-                  color: isDarkCustom ? '#ffffff' : '#141414',
-                }
+              ? { backgroundColor: customBg, color: isDarkCustom ? '#ffffff' : '#141414' }
               : undefined
           }
           className={`w-10 h-10 rounded-full flex items-center justify-center text-sm shrink-0 ${
@@ -241,18 +242,13 @@ export function HabitList({
           {habit.icon || '♡'}
         </div>
 
-        {/* Contenido compacto: título + fila única con hora, fracción y detalle */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5">
-            <p
-              className={`text-sm font-semibold lowercase truncate ${
-                isDone ? 'line-through opacity-50' : ''
-              }`}
-            >
+            <p className={`text-sm font-semibold lowercase truncate ${isDone ? 'line-through opacity-50' : ''}`}>
               {habit.title}
             </p>
-            {habit.time && (
-              editingTimeId === habit.id ? (
+            {habit.time &&
+              (editingTimeId === habit.id ? (
                 <input
                   type="time"
                   value={habit.time}
@@ -265,7 +261,7 @@ export function HabitList({
               ) : (
                 <button
                   type="button"
-                  title="tocá para cambiar el horario"
+                  title={t('tapChangeTime')}
                   onClick={(e) => {
                     e.stopPropagation();
                     setEditingTimeId(habit.id);
@@ -274,12 +270,11 @@ export function HabitList({
                 >
                   {habit.time}
                 </button>
-              )
-            )}
+              ))}
           </div>
 
           <div className="flex items-center gap-1.5 mt-1">
-            <span className="font-pixel text-[10px] bg-[var(--ink-primary)]/8 px-2 py-0.5 rounded-full text-[var(--ink-primary)] lowercase shrink-0">
+            <span className="text-[10px] font-semibold tabular-nums bg-[var(--ink-primary)]/8 px-2 py-0.5 rounded-full text-[var(--ink-primary)] lowercase shrink-0">
               {fractionLabel}
             </span>
             <span className="text-[11px] text-[var(--ink-secondary)] lowercase truncate">
@@ -288,9 +283,8 @@ export function HabitList({
           </div>
         </div>
 
-        {/* Racha pixel + editar + check + eliminar */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="font-pixel text-[10px] text-[var(--ink-secondary)] lowercase">
+          <span className="text-[10px] font-medium tabular-nums text-[var(--ink-secondary)] lowercase">
             {habit.streak}d
           </span>
 
@@ -300,7 +294,6 @@ export function HabitList({
               e.stopPropagation();
               openEditForm(habit);
             }}
-            title="editar hábito"
             className="opacity-60 group-hover:opacity-100 w-5 h-5 rounded-full hover:bg-black/8 flex items-center justify-center text-[10px] text-[var(--ink-secondary)] cursor-pointer"
           >
             ✎
@@ -322,7 +315,6 @@ export function HabitList({
               e.stopPropagation();
               onDeleteHabit(habit.id);
             }}
-            title="eliminar"
             className="text-xs text-[var(--ink-secondary)]/40 hover:text-[var(--ink-primary)] pl-0.5 cursor-pointer"
           >
             ×
@@ -334,23 +326,22 @@ export function HabitList({
 
   return (
     <FolderCard
-      tabLabel="01 // 24h rituals"
+      tabLabel={t('tabRituals')}
       action={
         <button
           onClick={openCreateForm}
           className="text-[11px] text-[var(--ink-primary)] bg-[var(--paper-surface)] px-3 py-1 rounded-full lowercase font-medium shadow-xs hover:opacity-90 cursor-pointer"
         >
-          {isFormOpen ? '× cerrar' : '+ nuevo'}
+          {isFormOpen ? t('closeBtn') : t('newBtn')}
         </button>
       }
     >
-      {/* BARRA DE PROGRESO */}
       <div className="mb-3.5 bg-[var(--paper-surface)]/65 p-3 rounded-2xl">
         <div className="flex justify-between items-center text-xs mb-1.5">
           <span className="lowercase font-medium text-[var(--ink-secondary)]">
-            daily progress
+            {t('dailyProgress')}
           </span>
-          <span className="font-pixel text-xs font-semibold text-[var(--ink-primary)]">
+          <span className="text-xs font-semibold tabular-nums text-[var(--ink-primary)]">
             {progress}%
           </span>
         </div>
@@ -362,17 +353,14 @@ export function HabitList({
         </div>
       </div>
 
-      {/* FORMULARIO DE CREACIÓN / EDICIÓN */}
       {isFormOpen && (
         <form
           onSubmit={handleSubmit}
           className="mb-3.5 p-3.5 bg-[var(--paper-surface)] rounded-2xl space-y-3 shadow-sm"
         >
-          <div className="flex items-center justify-between">
-            <span className="font-pixel text-[10px] text-[var(--ink-secondary)] lowercase">
-              {editingHabitId ? '✎ editando hábito' : '+ nuevo hábito'}
-            </span>
-          </div>
+          <span className="text-[11px] font-semibold text-[var(--ink-secondary)] lowercase block">
+            {editingHabitId ? t('editingHabit') : t('newHabit')}
+          </span>
 
           <div className="flex items-center gap-2">
             <input
@@ -385,7 +373,7 @@ export function HabitList({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="nombre del hábito..."
+              placeholder={t('habitNamePlaceholder')}
               className="flex-1 bg-transparent border-b border-[var(--ink-primary)]/15 pb-1 text-xs font-medium lowercase placeholder:text-[var(--ink-secondary)]/50 focus:outline-none"
               autoFocus
             />
@@ -395,14 +383,13 @@ export function HabitList({
             type="text"
             value={subtitle}
             onChange={(e) => setSubtitle(e.target.value)}
-            placeholder="detalle breve..."
+            placeholder={t('habitDetailPlaceholder')}
             className="w-full bg-transparent border-b border-[var(--ink-primary)]/10 pb-1.5 text-[11px] lowercase placeholder:text-[var(--ink-secondary)]/45 focus:outline-none"
           />
 
-          {/* Selector de ícono monocromático */}
           <div>
             <span className="text-[10px] text-[var(--ink-secondary)] lowercase block mb-1">
-              ícono
+              {t('iconLabel')}
             </span>
             <div className="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5">
               {ICON_CHOICES.map((ic) => (
@@ -422,14 +409,13 @@ export function HabitList({
             </div>
           </div>
 
-          {/* Color de ícono (dossier+) */}
           <div>
             <div className="flex items-center justify-between mb-1">
               <span className="text-[10px] text-[var(--ink-secondary)] lowercase">
-                color del ícono
+                {t('iconColorLabel')}
               </span>
               {!isPlus && (
-                <span className="font-pixel text-[9px] bg-black/8 px-2 py-0.5 rounded-full lowercase">
+                <span className="text-[10px] bg-black/8 px-2 py-0.5 rounded-full lowercase">
                   dossier+ ✦
                 </span>
               )}
@@ -459,16 +445,15 @@ export function HabitList({
             </div>
           </div>
 
-          {/* Frecuencia de repetición */}
           <div className="space-y-2 pt-1 border-t border-black/8">
             <span className="text-[10px] text-[var(--ink-secondary)] lowercase block">
-              repetición
+              {t('repeatLabel')}
             </span>
             <div className="grid grid-cols-3 gap-1.5 text-[11px]">
               {[
-                { id: 'daily', label: 'diariamente' },
-                { id: 'weekly', label: 'semanalmente' },
-                { id: 'monthly', label: 'mensualmente' },
+                { id: 'daily', label: t('freqDaily') },
+                { id: 'weekly', label: t('freqWeekly') },
+                { id: 'monthly', label: t('freqMonthly') },
               ].map((freq) => (
                 <button
                   key={freq.id}
@@ -487,7 +472,7 @@ export function HabitList({
 
             {frequency === 'weekly' && (
               <div className="flex justify-between gap-1 pt-0.5">
-                {WEEK_DAY_OPTIONS.map((d) => {
+                {weekDayOptions.map((d) => {
                   const active = weekDays.includes(d.val);
                   return (
                     <button
@@ -509,9 +494,7 @@ export function HabitList({
 
             {frequency === 'monthly' && (
               <div className="flex items-center gap-2 text-[11px] pt-0.5">
-                <span className="text-[var(--ink-secondary)] lowercase">
-                  repetir cada día del mes:
-                </span>
+                <span className="text-[var(--ink-secondary)] lowercase">{t('repeatMonthDay')}</span>
                 <input
                   type="number"
                   min="1"
@@ -530,10 +513,10 @@ export function HabitList({
               onChange={(e) => setCategory(e.target.value)}
               className="bg-black/5 rounded-full px-2.5 py-1.5 lowercase focus:outline-none"
             >
-              <option value="HEALTH">health</option>
-              <option value="STUDY">study</option>
-              <option value="GYM">gym</option>
-              <option value="NIGHT">night</option>
+              <option value="HEALTH">{t('catHealth')}</option>
+              <option value="STUDY">{t('catStudy')}</option>
+              <option value="GYM">{t('catGym')}</option>
+              <option value="NIGHT">{t('catNight')}</option>
             </select>
 
             <input
@@ -545,7 +528,7 @@ export function HabitList({
                 setTarget(val);
                 if (val === 1) setStep(1);
               }}
-              placeholder="meta (1)"
+              placeholder={t('targetPlaceholder')}
               className="bg-black/5 rounded-full px-3 py-1.5 tabular-nums focus:outline-none"
             />
 
@@ -553,14 +536,14 @@ export function HabitList({
               type="text"
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
-              placeholder="unidad (ml)"
+              placeholder={t('unitPlaceholder')}
               className="bg-black/5 rounded-full px-3 py-1.5 lowercase focus:outline-none"
             />
           </div>
 
           {target > 1 && (
             <div className="flex items-center gap-2 text-[11px] px-1">
-              <span className="text-[var(--ink-secondary)] lowercase">sumar por toque:</span>
+              <span className="text-[var(--ink-secondary)] lowercase">{t('addPerTap')}</span>
               <input
                 type="number"
                 min="1"
@@ -579,41 +562,35 @@ export function HabitList({
                 onChange={(e) => setIsEssential(e.target.checked)}
                 className="accent-[var(--ink-primary)] rounded"
               />
-              esencial (low battery)
+              {t('essentialLabel')}
             </label>
 
             <button
               type="submit"
               className="bg-[var(--ink-primary)] text-[var(--paper-surface)] text-[11px] px-4 py-1.5 rounded-full lowercase font-medium cursor-pointer"
             >
-              {editingHabitId ? 'guardar cambios' : 'crear hábito'}
+              {editingHabitId ? t('saveChanges') : t('createHabit')}
             </button>
           </div>
         </form>
       )}
 
-      {/* LÍNEA DE TIEMPO DE 24 HORAS */}
       {habits.length === 0 ? (
-        <p className="font-mono-tech text-xs text-center py-6 text-[var(--ink-secondary)] lowercase">
-          sin hábitos en esta vista ( ˘ ³˘)
+        <p className="text-xs text-center py-6 text-[var(--ink-secondary)] lowercase">
+          {t('noHabitsToday')}
         </p>
       ) : (
         <div className="space-y-2">
           {isToday &&
             timedHabits.length > 0 &&
             nowMinutes < timedHabits[0]._mins &&
-            renderNowLine(`${formatDuration(timedHabits[0]._mins - nowMinutes)} restantes`)}
+            renderNowLine(`${formatDuration(timedHabits[0]._mins - nowMinutes)} ${t('remainingTime')}`)}
 
           {timedHabits.map((habit, index) => {
             const nextHabit = timedHabits[index + 1];
             const isLast = index === timedHabits.length - 1;
-
             const isCurrentBetween =
-              isToday &&
-              nextHabit &&
-              nowMinutes >= habit._mins &&
-              nowMinutes < nextHabit._mins;
-
+              isToday && nextHabit && nowMinutes >= habit._mins && nowMinutes < nextHabit._mins;
             const isCurrentAfterLast = isToday && isLast && nowMinutes >= habit._mins;
 
             return (
@@ -621,18 +598,18 @@ export function HabitList({
                 {renderHabitCard(habit)}
 
                 {isCurrentBetween &&
-                  renderNowLine(`${formatDuration(nextHabit._mins - nowMinutes)} restantes`)}
+                  renderNowLine(`${formatDuration(nextHabit._mins - nowMinutes)} ${t('remainingTime')}`)}
 
                 {isCurrentAfterLast &&
-                  renderNowLine(`${formatDuration(1440 - nowMinutes)} restantes del día`)}
+                  renderNowLine(`${formatDuration(1440 - nowMinutes)} ${t('remainingDay')}`)}
               </div>
             );
           })}
 
           {anytimeHabits.length > 0 && (
             <div className="pt-2.5 mt-2 border-t border-dashed border-[var(--ink-primary)]/15 space-y-2">
-              <span className="font-pixel text-[10px] text-[var(--ink-secondary)] lowercase block px-1">
-                anytime
+              <span className="text-[11px] font-medium text-[var(--ink-secondary)] lowercase block px-1">
+                {t('anytimeLabel')}
               </span>
               {anytimeHabits.map((habit) => (
                 <div key={habit.id}>{renderHabitCard(habit)}</div>

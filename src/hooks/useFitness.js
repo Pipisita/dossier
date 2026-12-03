@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { storageService } from '../services/storageService';
 import { formatDateKey } from './useHabits';
-import { playPopSound } from '../utils/soundEffects';
+import { playPopSound, playChimeSound } from '../utils/soundEffects';
 
 const DEFAULT_ROUTINES = {
   LUN: { focus: 'lower body // fuerza', exercises: [] },
@@ -23,6 +23,9 @@ export function useFitness(userId) {
   const [routines, setRoutines] = useState(() =>
     storageService.getForUser(userId, 'dossier_gym_routines', DEFAULT_ROUTINES)
   );
+  const [workoutHistory, setWorkoutHistory] = useState(() =>
+    storageService.getForUser(userId, 'dossier_workout_history', [])
+  );
   const [heightCm, setHeightCm] = useState(() =>
     storageService.getForUser(userId, 'dossier_height_cm', 168)
   );
@@ -33,6 +36,10 @@ export function useFitness(userId) {
   useEffect(() => {
     storageService.setForUser(userId, 'dossier_gym_routines', routines);
   }, [userId, routines]);
+
+  useEffect(() => {
+    storageService.setForUser(userId, 'dossier_workout_history', workoutHistory);
+  }, [userId, workoutHistory]);
 
   useEffect(() => {
     storageService.setForUser(userId, 'dossier_height_cm', heightCm);
@@ -107,6 +114,40 @@ export function useFitness(userId) {
     }));
   };
 
+  // Guarda la sesión en el historial y destilda los ejercicios para la próxima semana
+  const finishWorkout = () => {
+    const completedExercises = currentRoutine.exercises.filter((ex) => ex.done);
+    if (completedExercises.length === 0) return false;
+
+    const sessionRecord = {
+      id: `wh-${Date.now()}`,
+      date: todayKey,
+      day: selectedDay,
+      focus: currentRoutine.focus || selectedDay.toLowerCase(),
+      exercises: completedExercises.map(({ name, sets, reps, weight }) => ({
+        name,
+        sets,
+        reps,
+        weight,
+      })),
+    };
+
+    setWorkoutHistory((prev) => [sessionRecord, ...prev]);
+    setRoutines((prev) => ({
+      ...prev,
+      [selectedDay]: {
+        ...currentRoutine,
+        exercises: currentRoutine.exercises.map((ex) => ({ ...ex, done: false })),
+      },
+    }));
+    playChimeSound();
+    return true;
+  };
+
+  const deleteWorkoutHistory = (sessionId) => {
+    setWorkoutHistory((prev) => prev.filter((item) => item.id !== sessionId));
+  };
+
   const addWeightLog = (date, weightValue) => {
     const numericWeight = parseFloat(weightValue);
     if (isNaN(numericWeight) || numericWeight <= 0) return;
@@ -158,6 +199,9 @@ export function useFitness(userId) {
     addExercise,
     editExercise,
     deleteExercise,
+    workoutHistory,
+    finishWorkout,
+    deleteWorkoutHistory,
     heightCm,
     setHeightCm,
     sortedWeights,

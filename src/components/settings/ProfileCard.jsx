@@ -1,194 +1,195 @@
 import { useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
 import { FolderCard } from '../ui/FolderCard';
+import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { storageService } from '../../services/storageService';
 
-const FOCUS_TAGS = [
-  { id: 'habits', label: 'hábitos 24h' },
-  { id: 'fitness', label: 'fitness' },
-  { id: 'study', label: 'estudio' },
-  { id: 'mind', label: 'bienestar' },
-];
-
-const SPORT_TAGS = [
-  { id: 'gym', label: 'gimnasio' },
-  { id: 'pilates', label: 'pilates' },
-  { id: 'running', label: 'running' },
-  { id: 'yoga', label: 'yoga' },
-];
+const SPORT_TEMPLATES = {
+  gym: {
+    LUN: { focus: 'lower body // fuerza', exercises: [{ id: 'ex-1', name: 'sentadilla libre', sets: '4', reps: '8', weight: '40', done: false }] },
+    MAR: { focus: 'upper push // tren superior', exercises: [{ id: 'ex-2', name: 'press inclinado', sets: '3', reps: '10', weight: '20', done: false }] },
+    MIE: { focus: 'core & movilidad', exercises: [] },
+    JUE: { focus: 'upper pull // espalda', exercises: [{ id: 'ex-3', name: 'jalón al pecho', sets: '4', reps: '10', weight: '35', done: false }] },
+    VIE: { focus: 'glutes & full body', exercises: [{ id: 'ex-4', name: 'hip thrust', sets: '4', reps: '10', weight: '60', done: false }] },
+    SAB: { focus: 'active recovery', exercises: [] },
+    DOM: { focus: 'rest day', exercises: [] },
+  },
+  pilates: {
+    LUN: { focus: 'pilates mat // core', exercises: [{ id: 'ex-p1', name: 'the hundred + roll up', sets: '3', reps: '12', weight: 'BW', done: false }] },
+    MAR: { focus: 'movilidad & postura', exercises: [] },
+    MIE: { focus: 'reformer / glúteos', exercises: [{ id: 'ex-p2', name: 'bridge + leg circles', sets: '3', reps: '15', weight: 'BW', done: false }] },
+    JUE: { focus: 'stretching suave', exercises: [] },
+    VIE: { focus: 'full body flow', exercises: [] },
+    SAB: { focus: 'caminata ligera', exercises: [] },
+    DOM: { focus: 'rest day', exercises: [] },
+  },
+  running: {
+    LUN: { focus: 'rodaje suave 5k', exercises: [{ id: 'ex-r1', name: 'trote aeróbico', sets: '1', reps: '30 min', weight: 'BW', done: false }] },
+    MAR: { focus: 'fuerza piernas', exercises: [] },
+    MIE: { focus: 'series / intervalos', exercises: [{ id: 'ex-r2', name: 'pasadas 400m', sets: '6', reps: '400m', weight: 'BW', done: false }] },
+    JUE: { focus: 'descanso activo', exercises: [] },
+    VIE: { focus: 'trote regenerativo', exercises: [] },
+    SAB: { focus: 'fondo largo 8k', exercises: [] },
+    DOM: { focus: 'rest day', exercises: [] },
+  },
+  yoga: {
+    LUN: { focus: 'vinyasa flow', exercises: [{ id: 'ex-y1', name: 'saludos al sol a + b', sets: '5', reps: 'ciclos', weight: 'BW', done: false }] },
+    MAR: { focus: 'apertura de cadera', exercises: [] },
+    MIE: { focus: 'power yoga // balance', exercises: [] },
+    JUE: { focus: 'yin yoga restaurativo', exercises: [] },
+    VIE: { focus: 'flow completo', exercises: [] },
+    SAB: { focus: 'respiración & movilidad', exercises: [] },
+    DOM: { focus: 'rest day', exercises: [] },
+  },
+};
 
 export function ProfileCard({ onOpenPlus, onPreferencesUpdated }) {
-  const {
-    user,
-    profile,
-    isPlus,
-    trialDaysLeft,
-    updateUserName,
-    updateProfile,
-    logout,
-  } = useAuth();
+  const { user, userId, isPlus, trialDaysLeft, logout, updatePreferences } = useAuth();
+  const { t } = useLanguage();
 
-  const [isEditingName, setIsEditingName] = useState(false);
-  const [nameInput, setNameInput] = useState(user?.name || '');
+  const [isEditing, setIsEditing] = useState(false);
+  const [selectedFocuses, setSelectedFocuses] = useState(
+    user?.preferences?.focuses || ['habits', 'fitness']
+  );
+  const [selectedSport, setSelectedSport] = useState(
+    user?.preferences?.sport || 'gym'
+  );
+  const [resetRoutine, setResetRoutine] = useState(false);
 
-  const [isEditingPrefs, setIsEditingPrefs] = useState(false);
-  const [focuses, setFocuses] = useState(profile?.focuses || ['habits']);
-  const [doesSport, setDoesSport] = useState(Boolean(profile?.doesSport));
-  const [sportType, setSportType] = useState(profile?.sportType || 'gym');
-  const [syncRoutine, setSyncRoutine] = useState(false);
+  const focusOptions = [
+    { id: 'habits', label: t('focusHabits') },
+    { id: 'fitness', label: t('focusFitness') },
+    { id: 'study', label: t('focusStudy') },
+    { id: 'mind', label: t('focusMind') },
+  ];
 
-  const handleSaveName = (e) => {
-    e.preventDefault();
-    if (nameInput.trim()) {
-      updateUserName(nameInput);
-    }
-    setIsEditingName(false);
-  };
-
-  const openPrefsEditor = () => {
-    setFocuses(profile?.focuses || ['habits']);
-    setDoesSport(Boolean(profile?.doesSport));
-    setSportType(profile?.sportType || 'gym');
-    setSyncRoutine(false);
-    setIsEditingPrefs((prev) => !prev);
-  };
+  const sportOptions = [
+    { id: 'gym', label: t('sportGym') },
+    { id: 'pilates', label: t('sportPilates') },
+    { id: 'running', label: t('sportRunning') },
+    { id: 'yoga', label: t('sportYoga') },
+  ];
 
   const toggleFocus = (id) => {
-    setFocuses((prev) =>
+    setSelectedFocuses((prev) =>
       prev.includes(id)
         ? prev.length > 1
-          ? prev.filter((f) => f !== id)
+          ? prev.filter((item) => item !== id)
           : prev
         : [...prev, id]
     );
   };
 
-  const handleSavePrefs = () => {
-    updateProfile({ focuses, doesSport, sportType }, syncRoutine);
-    setIsEditingPrefs(false);
-    if (syncRoutine) {
-      onPreferencesUpdated?.();
+  const handleSavePreferences = (e) => {
+    e.preventDefault();
+    updatePreferences?.({
+      focuses: selectedFocuses,
+      sport: selectedSport,
+    });
+
+    if (resetRoutine && SPORT_TEMPLATES[selectedSport]) {
+      storageService.setForUser(
+        userId,
+        'dossier_gym_routines',
+        SPORT_TEMPLATES[selectedSport]
+      );
     }
+
+    setIsEditing(false);
+    setResetRoutine(false);
+    onPreferencesUpdated?.();
   };
 
   return (
     <FolderCard
-      tabLabel="00 // profile & account"
+      tabLabel={t('profileTab')}
       action={
         <button
+          type="button"
           onClick={logout}
-          className="text-[11px] text-[var(--ink-primary)] bg-[var(--paper-surface)] px-3 py-1 rounded-full lowercase font-medium shadow-xs hover:opacity-90 cursor-pointer"
+          className="text-[11px] bg-[var(--paper-surface)] text-[var(--ink-primary)] px-3 py-1 rounded-full lowercase font-medium shadow-xs cursor-pointer"
         >
-          cerrar sesión
+          {t('logoutBtn')}
         </button>
       }
     >
-      <div className="bg-[var(--paper-surface)] rounded-[22px] p-3.5 space-y-3">
-        {/* Datos principales */}
-        <div className="flex items-center justify-between gap-2">
+      <div className="bg-[var(--paper-surface)] rounded-[24px] p-4 space-y-3 shadow-[0_4px_14px_rgba(0,0,0,0.04)]">
+        <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-full bg-[var(--ink-primary)] text-[var(--paper-surface)] flex items-center justify-center font-semibold text-base lowercase shrink-0">
-              {user?.name?.charAt(0) || 'd'}
+            <div className="w-11 h-11 rounded-full bg-[var(--ink-primary)] text-[var(--paper-surface)] flex items-center justify-center text-xs font-bold shrink-0">
+              {user?.name?.slice(0, 2).toLowerCase() || 'd.'}
             </div>
-
             <div className="min-w-0">
-              {isEditingName ? (
-                <form onSubmit={handleSaveName} className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={nameInput}
-                    onChange={(e) => setNameInput(e.target.value)}
-                    className="w-28 border-b border-[var(--ink-primary)] text-sm font-semibold lowercase bg-transparent focus:outline-none"
-                    autoFocus
-                  />
-                  <button
-                    type="submit"
-                    className="text-[10px] bg-[var(--ink-primary)] text-[var(--paper-surface)] px-2 py-0.5 rounded-full lowercase cursor-pointer"
-                  >
-                    ok
-                  </button>
-                </form>
-              ) : (
-                <div className="flex items-center gap-1.5">
-                  <p className="text-sm font-bold lowercase truncate">{user?.name}</p>
-                  <button
-                    onClick={() => {
-                      setNameInput(user?.name || '');
-                      setIsEditingName(true);
-                    }}
-                    title="editar nombre"
-                    className="text-[11px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] cursor-pointer"
-                  >
-                    ✎
-                  </button>
-                </div>
-              )}
-              <p className="text-[11px] text-[var(--ink-secondary)] lowercase truncate">
-                {user?.email}
+              <p className="text-sm font-bold lowercase truncate">
+                {user?.name || 'dossier user'}
+              </p>
+              <p className="text-[11px] text-[var(--ink-secondary)] truncate">
+                {user?.email || 'local@dossier.app'}
               </p>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onOpenPlus}
-            className={`shrink-0 text-[11px] px-3 py-1.5 rounded-full font-semibold lowercase cursor-pointer transition-transform hover:scale-105 ${
+            className={`shrink-0 text-[10px] font-semibold px-3 py-1.5 rounded-full lowercase cursor-pointer ${
               isPlus
                 ? 'bg-[var(--ink-primary)] text-[var(--paper-surface)]'
-                : 'bg-black/8 text-[var(--ink-primary)]'
+                : 'bg-black/6 text-[var(--ink-primary)] hover:bg-black/10'
             }`}
           >
-            {isPlus ? `dossier+ (${trialDaysLeft}d)` : 'plan free · upgrade'}
+            {isPlus ? `dossier+ (${trialDaysLeft}d)` : t('upgradePlan')}
           </button>
         </div>
 
-        {/* Vista de preferencias actuales + botón editar */}
-        <div className="pt-2.5 border-t border-black/10 flex items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(profile?.focuses || ['habits']).map((tag) => (
-              <span
-                key={tag}
-                className="text-[10px] bg-black/6 px-2.5 py-0.5 rounded-full lowercase font-medium"
-              >
-                {tag}
-              </span>
-            ))}
-            {profile?.doesSport && profile?.sportType && (
-              <span className="text-[10px] bg-[var(--ink-primary)] text-[var(--paper-surface)] px-2.5 py-0.5 rounded-full lowercase font-medium">
-                ▲ {profile.sportType}
-              </span>
-            )}
+        <div className="flex items-center justify-between pt-2 border-t border-black/8">
+          <div className="flex flex-wrap gap-1">
+            {selectedFocuses.map((f) => {
+              const found = focusOptions.find((item) => item.id === f);
+              return (
+                <span
+                  key={f}
+                  className="text-[10px] bg-black/5 px-2.5 py-0.5 rounded-full lowercase text-[var(--ink-secondary)]"
+                >
+                  {found ? found.label : f}
+                </span>
+              );
+            })}
           </div>
 
           <button
             type="button"
-            onClick={openPrefsEditor}
-            className="text-[11px] text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] underline underline-offset-2 lowercase shrink-0 cursor-pointer"
+            onClick={() => setIsEditing((prev) => !prev)}
+            className="text-[11px] font-semibold text-[var(--ink-primary)] underline underline-offset-2 lowercase cursor-pointer shrink-0"
           >
-            {isEditingPrefs ? 'cerrar' : 'editar preferencias'}
+            {isEditing ? t('closeBtnSimple') : t('editPrefs')}
           </button>
         </div>
 
-        {/* Editor desplegable de preferencias */}
-        {isEditingPrefs && (
-          <div className="pt-3 border-t border-black/10 space-y-3">
+        {isEditing && (
+          <form onSubmit={handleSavePreferences} className="pt-2 space-y-3 border-t border-black/8">
             <div>
               <span className="text-[10px] text-[var(--ink-secondary)] lowercase block mb-1.5">
-                enfoques principales
+                {t('mainFocuses')}
               </span>
-              <div className="flex flex-wrap gap-1.5">
-                {FOCUS_TAGS.map((f) => {
-                  const active = focuses.includes(f.id);
+              <div className="grid grid-cols-2 gap-1.5">
+                {focusOptions.map((item) => {
+                  const active = selectedFocuses.includes(item.id);
                   return (
                     <button
-                      key={f.id}
+                      key={item.id}
                       type="button"
-                      onClick={() => toggleFocus(f.id)}
-                      className={`text-[11px] px-3 py-1 rounded-full lowercase cursor-pointer ${
+                      onClick={() => toggleFocus(item.id)}
+                      className={`py-2 px-3 rounded-xl text-[11px] lowercase flex items-center justify-between cursor-pointer ${
                         active
-                          ? 'bg-[var(--ink-primary)] text-[var(--paper-surface)] font-medium'
-                          : 'bg-black/6 text-[var(--ink-primary)]'
+                          ? 'bg-[var(--ink-primary)] text-[var(--paper-surface)] font-semibold'
+                          : 'bg-black/5 text-[var(--ink-primary)]'
                       }`}
                     >
-                      {f.label}
+                      <span>{item.label}</span>
+                      <span className="text-[9px] opacity-75">
+                        {active ? t('activeLabel') : t('inactiveLabel')}
+                      </span>
                     </button>
                   );
                 })}
@@ -196,63 +197,44 @@ export function ProfileCard({ onOpenPlus, onPreferencesUpdated }) {
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[10px] text-[var(--ink-secondary)] lowercase">
-                  actividad física
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setDoesSport((s) => !s)}
-                  className={`text-[10px] px-2.5 py-0.5 rounded-full lowercase cursor-pointer ${
-                    doesSport
-                      ? 'bg-[var(--ink-primary)] text-[var(--paper-surface)]'
-                      : 'bg-black/8 text-[var(--ink-secondary)]'
-                  }`}
-                >
-                  {doesSport ? 'activo' : 'inactivo'}
-                </button>
+              <span className="text-[10px] text-[var(--ink-secondary)] lowercase block mb-1.5">
+                {t('physicalActivity')}
+              </span>
+              <div className="grid grid-cols-4 gap-1.5">
+                {sportOptions.map((sp) => (
+                  <button
+                    key={sp.id}
+                    type="button"
+                    onClick={() => setSelectedSport(sp.id)}
+                    className={`py-1.5 rounded-full text-[11px] lowercase cursor-pointer ${
+                      selectedSport === sp.id
+                        ? 'bg-[var(--ink-primary)] text-[var(--paper-surface)] font-semibold'
+                        : 'bg-black/5 text-[var(--ink-primary)]'
+                    }`}
+                  >
+                    {sp.label}
+                  </button>
+                ))}
               </div>
-
-              {doesSport && (
-                <div className="grid grid-cols-4 gap-1">
-                  {SPORT_TAGS.map((sp) => (
-                    <button
-                      key={sp.id}
-                      type="button"
-                      onClick={() => setSportType(sp.id)}
-                      className={`text-[10px] py-1.5 rounded-full lowercase cursor-pointer ${
-                        sportType === sp.id
-                          ? 'bg-[var(--ink-primary)] text-[var(--paper-surface)] font-medium'
-                          : 'bg-black/6 text-[var(--ink-primary)]'
-                      }`}
-                    >
-                      {sp.label}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
 
-            {doesSport && (
-              <label className="flex items-center gap-2 text-[11px] text-[var(--ink-secondary)] lowercase cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={syncRoutine}
-                  onChange={(e) => setSyncRoutine(e.target.checked)}
-                  className="accent-[var(--ink-primary)]"
-                />
-                aplicar nueva rutina base en pestaña body
-              </label>
-            )}
+            <label className="flex items-center gap-2 text-[11px] text-[var(--ink-secondary)] lowercase cursor-pointer">
+              <input
+                type="checkbox"
+                checked={resetRoutine}
+                onChange={(e) => setResetRoutine(e.target.checked)}
+                className="accent-[var(--ink-primary)] rounded"
+              />
+              {t('applyNewRoutine')}
+            </label>
 
             <button
-              type="button"
-              onClick={handleSavePrefs}
-              className="w-full bg-[var(--ink-primary)] text-[var(--paper-surface)] text-xs font-medium py-2 rounded-full lowercase cursor-pointer"
+              type="submit"
+              className="w-full bg-[var(--ink-primary)] text-[var(--paper-surface)] text-xs font-semibold py-2.5 rounded-full lowercase cursor-pointer"
             >
-              guardar preferencias
+              {t('savePrefs')}
             </button>
-          </div>
+          </form>
         )}
       </div>
     </FolderCard>
